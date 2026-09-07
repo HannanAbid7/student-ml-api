@@ -28,4 +28,4 @@ jobs:
 
       - name: Validate Docker Build
         run: |
-          docker build -t student-ml-api:ci-check .
+          docker build -t student-ml-api:1.0.0 .
