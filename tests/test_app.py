@@ -7,7 +7,9 @@ def test_health():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
-    assert response.json()["version"] == "1.0.0"
+    assert response.json()["application"] == "student-ml-api"
+    assert response.json()["version"] == "1.1.0"
+    assert response.json()["model_version"] == "model-1"
 
 def test_predict_success():
     response = client.post("/predict", json={"value": 10})
