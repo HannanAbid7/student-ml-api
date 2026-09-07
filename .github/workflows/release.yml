@@ -1,24 +1,35 @@
 name: Release & Publish Container
 
 on:
-  workflow_dispatch: # Enables manual trigger from GitHub UI without local Git tags
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
 
 jobs:
-  publish-and-release:
+  publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # Required to publish a GitHub Release artifact
+      contents: write # Required to create automated GitHub Releases
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Read VERSION File
+      - name: Derive Version from Git Tag or VERSION File
         id: get_version
         run: |
-          VERSION_VAL=$(cat VERSION | tr -d '\r\n[:space:]')
+          # If triggered by a tag (e.g., v1.0.0), strip the leading 'v' to derive 1.0.0
+          # If triggered manually, fall back to reading the VERSION file
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG_NAME="${{ github.ref_name }}"
+            VERSION_VAL="${TAG_NAME#v}"
+          else
+            VERSION_VAL=$(cat VERSION | tr -d '\r\n[:space:]')
+          fi
+
           echo "VERSION=$VERSION_VAL" >> $GITHUB_ENV
-          echo "Extracted version from file: $VERSION_VAL"
+          echo "Derived Docker Image Version: $VERSION_VAL"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -39,7 +50,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Extract Docker Metadata (Using VERSION File & OCI Labels)
+      - name: Extract Docker Metadata
         id: meta
         uses: docker/metadata-action@v5
         with:
